@@ -3,7 +3,7 @@
 Two small measurements of what softmax costs on one laptop GPU, with the code to repeat them:
 
 1. **The output layer.** We tried to make it cheaper with a short-list variant, SRN. It needs far fewer multiplications, and **it was
-   slower than ordinary softmax**: it took 7.9 times as long (unoptimised PyTorch, V = 8,192, d = 384). Its probabilities add up to 1
+   slower than ordinary softmax**: it took 7.2 to 7.9 times as long (unoptimised PyTorch, V = 8,192, d = 384, K = 64). Its probabilities add up to 1
    over all the classes, but they aren't the ones softmax would give.
 2. **Attention.** A plain, unoptimised version of causal softmax attention, written out step by step, took 3.1 times as long as
    PyTorch's fused kernel in float32, and 7.9 times as long in bfloat16. This compares two ways of running the same formula. It
@@ -24,7 +24,7 @@ multiplications. SRN scores every class with a much narrower layer (width `d'`),
 
 `g` is `exp`, or `pow2`, a piecewise-linear stand-in for `2^x`.
 
-**Z is exact, not an estimate.** Outside S nothing changes, so those classes add up to `1 - sum over S of q_i`. Inside S they add up
+**Z is exact apart from rounding, not an estimate.** Outside S nothing changes, so those classes add up to `1 - sum over S of q_i`. Inside S they add up
 to `sum over S of q_i g(r_i)`. Add the two and you get Z. So `p` adds up to 1 over all `V` classes, whichever classes
 are in S. It's SRN's own distribution, not softmax's.
 
@@ -55,8 +55,9 @@ NVIDIA GeForce RTX 4060 Laptop GPU, torch 2.14.1+cu130, 2026-12-19, run with `--
 | SRN, K = 64 | 32.56 (32.47 to 32.59) | 7.15x | 126.65 (126.55 to 126.70) | 7.87x |
 
 Even `K = 0`, with nothing corrected, is slower than softmax. Choosing S with a strict tie rule is a large part of the cost at
-`K = 64`: 45.5 ms of the 126.7 at 8,192 rows, against 6.8 ms for a plain `topk`, which doesn't promise which of two equal scores it picks. Switching to
-the plain one would not be enough to catch up.
+`K = 64`. Timed on its own at 8,192 rows it takes 45.5 ms, against 126.7 ms for the whole forward and backward pass. No gradient goes
+through the choice, so it has no backward pass of its own. A plain `topk` takes 6.8 ms, but doesn't promise which of two equal
+scores it picks. Switching to it would not be enough to catch up.
 
 **Attention, forward and backward** (batch 8, 6 heads of width 64, context 512, dropout 0.1, 24 calls, 50 repetitions):
 
@@ -69,19 +70,20 @@ the plain one would not be enough to catch up.
 - **bfloat16:** the written-out version casts `q` and `k` up, so its scores, softmax and dropout are float32. It then casts the weights back, and
   the multiply by `v` is bfloat16. The fused kernel takes and returns bfloat16; what it uses inside is PyTorch's choice.
 - **Not timed:** building the causal mask. The written-out version is handed a finished one.
-- **Same formula:** in float32 with dropout off, the two outputs differ by at most 0.0000022. With dropout on, as timed, each draws its own
-  random mask.
+- **Same formula:** in float32 with dropout off, the two outputs differ by at most 0.0000022. We didn't compare the bfloat16 outputs or
+  the gradients. With dropout on, as timed, each version draws its own random mask.
 
 The full numbers, including the time of each part, are in [`results/`](results).
 
 ## Limits
 
-- One laptop GPU, one set of shapes, three runs in a row. Other hardware may give other ratios.
+- One laptop GPU and one set of shapes. The three runs followed each other with no cool-down, apart from the short pauses `--duty 0.75`
+  adds. Other hardware may give other ratios.
 - We didn't optimise SRN beyond what's here. A custom kernel might change the result.
 - **Larger vocabularies weren't measured.** The full-width product is a bigger share of the work there, so SRN could do better. We
   make no claim either way. `--classes` and `--width` let you try.
-- This repository measures time, not quality. In our own short training runs at this size, which aren't included, a network using
-  SRN also learned worse than one using softmax.
+- This repository measures time, not quality. In our own short training runs at this size, a network using SRN also learned worse than
+  one using softmax. Those runs aren't included, so you can't check that here.
 - Random inputs stand in for real hidden vectors.
 - The written-out attention wasn't tuned. A better one might narrow the gap.
 
@@ -95,7 +97,8 @@ Python 3.10 or newer and PyTorch. The tests run on the CPU; the benchmarks need 
     python bench_attention.py --out results/my_gpu_attention.json
 
 The tests check that the probabilities sum to 1, that the fast path matches a plain reference in loss and in gradients, that SRN
-becomes ordinary softmax when the small scores are uniform and it corrects every class, and that ties are broken the same way every time.
+becomes ordinary softmax when the small scores are uniform and it corrects every class, that the gradient of `pow2` matches finite
+differences, and that ties are broken the same way every time.
 
 ## Related
 

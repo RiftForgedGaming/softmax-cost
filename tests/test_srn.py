@@ -109,6 +109,16 @@ def test_pow2_is_exact_and_continuous_at_whole_numbers():
         assert float((srn.log_g(n + eps, "pow2") - at).abs().max()) < 1e-8
 
 
+def test_pow2_gradient_matches_finite_differences():
+    """Central differences between whole numbers, where the function is smooth; the right-hand difference at whole numbers."""
+    eps = 1e-6
+    x = torch.arange(-4, 4, dtype=torch.float64)[:, None] + torch.linspace(0.05, 0.95, 19, dtype=torch.float64)
+    for at, lo, hi in ((x, x - eps, x + eps), (x[:, 0].floor(), x[:, 0].floor(), x[:, 0].floor() + eps)):
+        at = at.clone().requires_grad_(True)
+        grad, = torch.autograd.grad(srn.log_g(at, "pow2").sum(), at)
+        assert float((grad - (srn.log_g(hi, "pow2") - srn.log_g(lo, "pow2")) / (hi - lo)).abs().max()) < 2e-6
+
+
 if __name__ == "__main__":
     tests = [(k, f) for k, f in list(globals().items()) if k.startswith("test_")]
     failed = 0
