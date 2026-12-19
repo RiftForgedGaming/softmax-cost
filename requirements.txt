@@ -1,0 +1,2 @@
+# The results in this repository were made with torch 2.14.1 (CUDA 13.0 build).
+torch>=2.4

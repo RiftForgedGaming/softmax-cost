@@ -1,0 +1,35 @@
+{
+ "what": "causal softmax attention, random inputs, forward and backward, time per repetition of all calls",
+ "batch": 8,
+ "heads": 6,
+ "head_width": 64,
+ "context": 512,
+ "calls": 24,
+ "dropout": 0.1,
+ "reps": 50,
+ "warmup": 5,
+ "duty": 0.75,
+ "largest_output_difference_float32_no_dropout": 2.1457672119140625e-06,
+ "written_out_bfloat16": {
+  "median_ms": 183.079,
+  "min_ms": 182.324,
+  "max_ms": 185.478
+ },
+ "written_out_float32": {
+  "median_ms": 176.877,
+  "min_ms": 176.4,
+  "max_ms": 181.402
+ },
+ "fused_bfloat16": {
+  "median_ms": 23.29,
+  "min_ms": 22.592,
+  "max_ms": 28.152
+ },
+ "fused_float32": {
+  "median_ms": 56.322,
+  "min_ms": 56.016,
+  "max_ms": 63.225
+ },
+ "torch": "2.14.1+cu130",
+ "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU"
+}

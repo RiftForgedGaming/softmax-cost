@@ -1,0 +1,133 @@
+{
+ "what": "output layer alone, random inputs, bf16 autocast, forward and backward unless named fwd",
+ "V": 8192,
+ "d": 384,
+ "d_small": 32,
+ "reps": 30,
+ "warmup": 5,
+ "duty": 0.75,
+ "runs": [
+  {
+   "N": 2048,
+   "softmax_fwd_bwd": {
+    "median_ms": 4.573,
+    "min_ms": 4.448,
+    "max_ms": 4.685
+   },
+   "srn_K0_fwd_bwd": {
+    "median_ms": 7.3,
+    "min_ms": 7.18,
+    "max_ms": 7.622
+   },
+   "srn_K8_fwd_bwd": {
+    "median_ms": 26.823,
+    "min_ms": 26.641,
+    "max_ms": 27.286
+   },
+   "srn_K64_fwd_bwd": {
+    "median_ms": 32.561,
+    "min_ms": 32.218,
+    "max_ms": 32.95
+   },
+   "fwd_parts_K64": {
+    "softmax_dense_product": {
+     "median_ms": 1.006,
+     "min_ms": 0.979,
+     "max_ms": 1.021
+    },
+    "small_scores": {
+     "median_ms": 1.252,
+     "min_ms": 1.215,
+     "max_ms": 1.383
+    },
+    "choose_S_with_tie_rule": {
+     "median_ms": 11.587,
+     "min_ms": 11.491,
+     "max_ms": 12.456
+    },
+    "choose_S_plain_topk": {
+     "median_ms": 1.773,
+     "min_ms": 1.728,
+     "max_ms": 1.876
+    },
+    "gather_K_rows_and_multiply": {
+     "median_ms": 2.893,
+     "min_ms": 2.85,
+     "max_ms": 3.571
+    },
+    "logsumexp_over_V": {
+     "median_ms": 1.794,
+     "min_ms": 1.767,
+     "max_ms": 1.868
+    },
+    "logsumexp_outside_S": {
+     "median_ms": 2.425,
+     "min_ms": 2.391,
+     "max_ms": 2.507
+    }
+   }
+  },
+  {
+   "N": 8192,
+   "softmax_fwd_bwd": {
+    "median_ms": 16.036,
+    "min_ms": 15.939,
+    "max_ms": 16.755
+   },
+   "srn_K0_fwd_bwd": {
+    "median_ms": 28.157,
+    "min_ms": 28.037,
+    "max_ms": 28.7
+   },
+   "srn_K8_fwd_bwd": {
+    "median_ms": 105.299,
+    "min_ms": 104.955,
+    "max_ms": 105.843
+   },
+   "srn_K64_fwd_bwd": {
+    "median_ms": 126.651,
+    "min_ms": 126.346,
+    "max_ms": 127.007
+   },
+   "fwd_parts_K64": {
+    "softmax_dense_product": {
+     "median_ms": 3.581,
+     "min_ms": 3.566,
+     "max_ms": 3.713
+    },
+    "small_scores": {
+     "median_ms": 4.831,
+     "min_ms": 4.746,
+     "max_ms": 4.908
+    },
+    "choose_S_with_tie_rule": {
+     "median_ms": 45.488,
+     "min_ms": 45.412,
+     "max_ms": 45.646
+    },
+    "choose_S_plain_topk": {
+     "median_ms": 6.773,
+     "min_ms": 6.679,
+     "max_ms": 6.865
+    },
+    "gather_K_rows_and_multiply": {
+     "median_ms": 11.408,
+     "min_ms": 11.296,
+     "max_ms": 11.47
+    },
+    "logsumexp_over_V": {
+     "median_ms": 7.143,
+     "min_ms": 7.048,
+     "max_ms": 7.32
+    },
+    "logsumexp_outside_S": {
+     "median_ms": 9.751,
+     "min_ms": 9.662,
+     "max_ms": 9.916
+    }
+   }
+  }
+ ],
+ "torch": "2.14.1+cu130",
+ "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU"
+}
